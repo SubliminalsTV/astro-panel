@@ -1,0 +1,33 @@
+name: astropanel
+
+# Reference deployment: AstroPanel alongside an AstroTuxLauncher Astroneer server.
+# The panel joins the Astroneer server's Docker network to reach its console port
+# privately -- the console port is NEVER published to the host or internet.
+# Do NOT publish port 8000 publicly; reach it over Tailscale / a private proxy.
+
+services:
+  astropanel:
+    build: ../backend
+    container_name: astropanel
+    environment:
+      ASTROPANEL_RCON_HOST: astroneer
+      ASTROPANEL_RCON_PORT: "1234"
+      ASTROPANEL_RCON_PASSWORD: ${ASTROPANEL_RCON_PASSWORD:?set in .env}
+      ASTROPANEL_SAVED_DIR: /data/saved
+      ASTROPANEL_CONTAINER_NAME: astroneer
+      ASTROPANEL_API_TOKEN: ${ASTROPANEL_API_TOKEN:?set in .env}
+      ASTROPANEL_FRONTEND_ORIGIN: ${ASTROPANEL_FRONTEND_ORIGIN:-http://localhost:3000}
+    volumes:
+      # The Astroneer server's "Saved" dir (logs + saves). Read-only for Phase 1.
+      - ${ASTRONEER_SAVED_DIR:?set in .env}:/data/saved:ro
+      # Docker socket for Phase 2 lifecycle control (start/stop/restart/update).
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - astroneer
+    restart: unless-stopped
+    # ports: intentionally NOT published -- front with Tailscale or a private proxy.
+
+networks:
+  astroneer:
+    external: true
+    name: astroneer_default  # the Astroneer server's compose network
