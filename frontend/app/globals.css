@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * AstroPanel theme — mirrors the subliminal.gg design language:
+ * Material 3 Dark, amber seed. Space Grotesk headlines + Inter body.
+ * ────────────────────────────────────────────────────────────────────────── */
+@theme {
+  --color-background: #0d0e0f;
+  --color-surface: #121414;
+  --color-surface-container-lowest: #0d0e0f;
+  --color-surface-container-low: #1b1c1c;
+  --color-surface-container: #1f2020;
+  --color-surface-container-high: #292a2a;
+  --color-surface-container-highest: #343535;
+
+  --color-on-background: #e3e2e2;
+  --color-on-surface: #e3e2e2;
+  --color-on-surface-variant: #d6c4ae;
+  --color-outline: #9f8e7a;
+  --color-outline-variant: #524534;
+
+  --color-primary: #ffb231;
+  --color-on-primary: #452b00;
+  --color-primary-container: #ffb231;
+  --color-on-primary-container: #6d4700;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+
+  --font-headline: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+:root {
+  color-scheme: dark;
+  --gw-glass-bg: rgba(31, 32, 32, 0.5);
+  --gw-glass-border: rgba(255, 255, 255, 0.06);
+  --gw-hero-glow: rgba(255, 178, 49, 0.05);
+  --gw-scrollbar: rgba(255, 178, 49, 0.2);
+  --gw-scrollbar-hover: rgba(255, 178, 49, 0.45);
+}
+
+body {
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-headline);
+}
+
+::selection {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+/* Frosted glass card, matching the site */
+.glass-card {
+  background: var(--gw-glass-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--gw-glass-border);
+}
+
+/* Ambient amber radial glow on the page background */
+.hero-gradient {
+  background: radial-gradient(circle at 70% 20%, var(--gw-hero-glow) 0%, transparent 55%);
+}
+
+/* Thin amber scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--gw-scrollbar); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--gw-scrollbar-hover); }
+* { scrollbar-width: thin; scrollbar-color: var(--gw-scrollbar) transparent; }

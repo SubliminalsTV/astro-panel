@@ -34,6 +34,23 @@ services:
       - astroneer
     restart: unless-stopped
 
+  # Next.js UI. Talks to the backend over the private Docker network and holds
+  # the API token server-side (never sent to the browser). Publish only to a
+  # private address, same as the backend. This is the URL you open in a browser.
+  web:
+    build: ../frontend
+    container_name: astropanel-web
+    environment:
+      ASTROPANEL_API_BASE: http://astropanel:8000
+      ASTROPANEL_API_TOKEN: ${ASTROPANEL_API_TOKEN:?set in .env}
+    ports:
+      - "${ASTROPANEL_BIND_ADDR:-127.0.0.1}:${ASTROPANEL_WEB_PORT:-3000}:3000"
+    networks:
+      - astroneer
+    depends_on:
+      - astropanel
+    restart: unless-stopped
+
 networks:
   astroneer:
     external: true
