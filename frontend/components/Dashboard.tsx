@@ -56,6 +56,11 @@ export function Dashboard() {
 
   const online = status?.online ?? false;
 
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login";
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -150,10 +155,18 @@ export function Dashboard() {
         <Console lines={logs} />
       </Panel>
 
-      <footer className="pb-6 text-center text-xs text-on-surface-variant">
-        {updatedAt
-          ? `Updated ${timeAgo(updatedAt / 1000)} · auto-refreshes every ${REFRESH_MS / 1000}s`
-          : "Connecting…"}
+      <footer className="flex items-center justify-center gap-3 pb-6 text-center text-xs text-on-surface-variant">
+        <span>
+          {updatedAt
+            ? `Updated ${timeAgo(updatedAt / 1000)} · auto-refreshes every ${REFRESH_MS / 1000}s`
+            : "Connecting…"}
+        </span>
+        <button
+          onClick={signOut}
+          className="underline-offset-2 transition hover:text-primary hover:underline"
+        >
+          Sign out
+        </button>
       </footer>
     </div>
   );

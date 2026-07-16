@@ -43,6 +43,9 @@ services:
     environment:
       ASTROPANEL_API_BASE: http://astropanel:8000
       ASTROPANEL_API_TOKEN: ${ASTROPANEL_API_TOKEN:?set in .env}
+      # App login. Leave APP_PASSWORD empty to disable auth (open mode).
+      ASTROPANEL_APP_PASSWORD: ${ASTROPANEL_APP_PASSWORD:-}
+      ASTROPANEL_SESSION_SECRET: ${ASTROPANEL_SESSION_SECRET:-}
     ports:
       - "${ASTROPANEL_BIND_ADDR:-127.0.0.1}:${ASTROPANEL_WEB_PORT:-3000}:3000"
     networks:

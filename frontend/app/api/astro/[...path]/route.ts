@@ -2,6 +2,9 @@
 // on the server and is never sent to the browser; the client fetches same-origin
 // /api/astro/<path> and this handler forwards it to the FastAPI backend.
 
+import { cookies } from "next/headers";
+import { authEnabled, isValidSession, SESSION_COOKIE } from "@/lib/auth";
+
 const API_BASE = process.env.ASTROPANEL_API_BASE ?? "http://astropanel:8000";
 const API_TOKEN = process.env.ASTROPANEL_API_TOKEN ?? "";
 
@@ -9,6 +12,13 @@ export async function GET(
   req: Request,
   ctx: { params: Promise<{ path: string[] }> },
 ) {
+  if (authEnabled()) {
+    const jar = await cookies();
+    if (!isValidSession(jar.get(SESSION_COOKIE)?.value)) {
+      return Response.json({ error: "unauthorized" }, { status: 401 });
+    }
+  }
+
   const { path } = await ctx.params;
   const search = new URL(req.url).search;
   const target = `${API_BASE}/api/${path.join("/")}${search}`;
