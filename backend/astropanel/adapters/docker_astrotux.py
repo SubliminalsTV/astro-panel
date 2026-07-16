@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import asyncio
 import re
+import shutil
+import time
 from pathlib import Path
 from typing import Any
 
@@ -91,6 +93,132 @@ class DockerAstroTuxAdapter(ServerAdapter):
                 }
             )
         return out
+
+    # --- control: Docker lifecycle ---
+
+    async def restart(self) -> None:
+        await asyncio.to_thread(
+            lambda: self._container().restart(timeout=self.settings.stop_timeout)
+        )
+
+    async def stop(self) -> None:
+        await asyncio.to_thread(
+            lambda: self._container().stop(timeout=self.settings.stop_timeout)
+        )
+
+    async def start(self) -> None:
+        await asyncio.to_thread(lambda: self._container().start())
+
+    def _container(self):
+        return self._client().containers.get(self.settings.container_name)
+
+    # --- control: live game (console) ---
+
+    async def save_game(self) -> None:
+        await self.rcon.save_game()
+
+    async def load_game(self, name: str) -> None:
+        await self.rcon.load_game(name)
+
+    async def new_game(self, name: str) -> None:
+        await self.rcon.new_game(name)
+
+    async def kick_player(self, guid: str) -> None:
+        await self.rcon.kick(guid)
+
+    async def set_player_category(self, player_name: str, category: str) -> None:
+        await self.rcon.set_category(player_name, category)
+
+    async def set_whitelist(self, enabled: bool) -> None:
+        await self.rcon.set_deny_unlisted(enabled)
+
+    # --- control: saves (files) ---
+
+    async def backup_save(self) -> dict[str, Any]:
+        def _do() -> dict[str, Any]:
+            src = self.saved / "SaveGames"
+            dest = Path(self.settings.backup_dir) / f"backup-{time.strftime('%Y-%m-%d-%H%M%S')}"
+            dest.mkdir(parents=True, exist_ok=True)
+            count = 0
+            for f in src.glob("*.savegame"):
+                shutil.copy2(f, dest / f.name)
+                count += 1
+            return {"backup": dest.name, "files": count}
+
+        return await asyncio.to_thread(_do)
+
+    async def list_backups(self) -> list[dict[str, Any]]:
+        def _do() -> list[dict[str, Any]]:
+            base = Path(self.settings.backup_dir)
+            if not base.is_dir():
+                return []
+            out: list[dict[str, Any]] = []
+            for d in sorted(base.glob("backup-*"), key=lambda p: p.stat().st_mtime, reverse=True):
+                if d.is_dir():
+                    out.append(
+                        {
+                            "name": d.name,
+                            "files": len(list(d.glob("*.savegame"))),
+                            "modified": int(d.stat().st_mtime),
+                        }
+                    )
+            return out
+
+        return await asyncio.to_thread(_do)
+
+    def save_path(self, filename: str) -> Path | None:
+        """Resolve a save filename for download, guarding against path traversal."""
+        if "/" in filename or "\\" in filename or ".." in filename:
+            return None
+        if not filename.endswith(".savegame"):
+            return None
+        path = self.saved / "SaveGames" / filename
+        return path if path.is_file() else None
+
+    # --- control: settings (edit the .ini while the server is stopped) ---
+
+    _SETTINGS_INI = ("Config", "WindowsServer", "AstroServerSettings.ini")
+
+    async def read_settings(self) -> dict[str, str]:
+        def _do() -> dict[str, str]:
+            ini = self.saved.joinpath(*self._SETTINGS_INI)
+            out: dict[str, str] = {}
+            if ini.is_file():
+                for line in ini.read_text("utf-8", "replace").splitlines():
+                    s = line.strip()
+                    if "=" in s and not s.startswith("["):
+                        key, val = s.split("=", 1)
+                        out[key.strip()] = val.strip()
+            return out
+
+        return await asyncio.to_thread(_do)
+
+    async def write_settings(self, updates: dict[str, str]) -> None:
+        def _do() -> None:
+            container = self._container()
+            container.stop(timeout=self.settings.stop_timeout)
+            try:
+                self._apply_settings(updates)
+            finally:
+                container.start()
+
+        await asyncio.to_thread(_do)
+
+    def _apply_settings(self, updates: dict[str, str]) -> None:
+        ini = self.saved.joinpath(*self._SETTINGS_INI)
+        remaining = dict(updates)
+        out: list[str] = []
+        for line in ini.read_text("utf-8", "replace").splitlines():
+            s = line.strip()
+            if "=" in s and not s.startswith("["):
+                key = s.split("=", 1)[0].strip()
+                if key in remaining:
+                    out.append(f"{key}={remaining.pop(key)}")
+                    continue
+            out.append(line)
+        for key, val in remaining.items():
+            out.append(f"{key}={val}")
+        ini.write_text("\n".join(out) + "\n", "utf-8")
 
     async def close(self) -> None:
         await self.rcon.close()

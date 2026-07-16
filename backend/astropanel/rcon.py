@@ -104,6 +104,54 @@ class AstroRcon:
         data = await self.json("DSListPlayers")
         return (data or {}).get("playerInfo", [])
 
+    # --- mutating commands (Phase 2) ---
+    #
+    # These use a dedicated one-shot connection: most reply with nothing, and
+    # isolating them keeps the persistent polling socket in sync.
+
+    async def fire(self, command: str) -> str:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(self.host, self.port), self.timeout
+        )
+        try:
+            if self.password:
+                writer.write((self.password + "\n").encode())
+                await writer.drain()
+            writer.write((command + "\n").encode())
+            await writer.drain()
+            try:
+                data = await asyncio.wait_for(reader.read(65535), 2.0)
+                return data.decode("utf-8", "replace").strip()
+            except asyncio.TimeoutError:
+                return ""
+        finally:
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
+
+    async def save_game(self) -> None:
+        await self.fire("DSSaveGame")
+
+    async def shutdown(self) -> None:
+        await self.fire("DSServerShutdown")
+
+    async def new_game(self, name: str) -> None:
+        await self.fire(f"DSNewGame {name}")
+
+    async def load_game(self, name: str) -> None:
+        await self.fire(f"DSLoadGame {name}")
+
+    async def kick(self, guid: str) -> None:
+        await self.fire(f"DSKickPlayerGuid {guid}")
+
+    async def set_category(self, player_name: str, category: str) -> None:
+        await self.fire(f"DSSetPlayerCategoryForPlayerName {player_name} {category}")
+
+    async def set_deny_unlisted(self, deny: bool) -> None:
+        await self.fire(f"DSSetDenyUnlisted {'true' if deny else 'false'}")
+
     async def close(self) -> None:
         async with self._lock:
             await self._close()

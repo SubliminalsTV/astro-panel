@@ -20,8 +20,13 @@ class Settings(BaseSettings):
     # --- Files: mount the server's Astroneer "Saved" directory here ---
     saved_dir: str = "/data/saved"
 
+    # --- Writable backups directory (mount a host dir here) ---
+    backup_dir: str = "/data/backups"
+
     # --- Reference adapter target (used for Phase 2 lifecycle control) ---
     container_name: str = "astroneer"
+    # Seconds to let the server save + shut down cleanly on restart/stop.
+    stop_timeout: int = 60
 
     # --- API auth: bearer token required on every request. Empty = OPEN (dev only). ---
     api_token: str = ""

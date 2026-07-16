@@ -14,13 +14,17 @@ services:
       ASTROPANEL_RCON_PORT: "1234"
       ASTROPANEL_RCON_PASSWORD: ${ASTROPANEL_RCON_PASSWORD:?set in .env}
       ASTROPANEL_SAVED_DIR: /data/saved
+      ASTROPANEL_BACKUP_DIR: /data/backups
       ASTROPANEL_CONTAINER_NAME: astroneer
       ASTROPANEL_API_TOKEN: ${ASTROPANEL_API_TOKEN:?set in .env}
       ASTROPANEL_FRONTEND_ORIGIN: ${ASTROPANEL_FRONTEND_ORIGIN:-http://localhost:3000}
     volumes:
-      # The Astroneer server's "Saved" dir (logs + saves). Read-only for Phase 1.
-      - ${ASTRONEER_SAVED_DIR:?set in .env}:/data/saved:ro
-      # Docker socket for Phase 2 lifecycle control (start/stop/restart/update).
+      # The Astroneer server's "Saved" dir. Read-write: the settings editor and
+      # save management need to modify it. (Phase 1 was read-only.)
+      - ${ASTRONEER_SAVED_DIR:?set in .env}:/data/saved
+      # Writable directory where save backups are written.
+      - ${ASTRONEER_BACKUP_DIR:?set in .env}:/data/backups
+      # Docker socket for lifecycle control (start/stop/restart/update).
       - /var/run/docker.sock:/var/run/docker.sock
     ports:
       # Bind ONLY to a private address. Defaults to loopback; set
