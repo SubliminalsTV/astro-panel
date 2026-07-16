@@ -26,7 +26,10 @@ services:
       # Bind ONLY to a private address. Defaults to loopback; set
       # ASTROPANEL_BIND_ADDR to your Tailscale/WireGuard IP to reach it from
       # your other devices. Never bind this to 0.0.0.0 on a public host.
-      - "${ASTROPANEL_BIND_ADDR:-127.0.0.1}:8000:8000"
+      # ASTROPANEL_PORT lets you dodge a host port already in use (e.g. Coolify
+      # and many panels take 8000). Note a 0.0.0.0 binding by another service
+      # occupies that port on every interface, including your Tailscale IP.
+      - "${ASTROPANEL_BIND_ADDR:-127.0.0.1}:${ASTROPANEL_PORT:-8000}:8000"
     networks:
       - astroneer
     restart: unless-stopped
