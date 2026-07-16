@@ -57,6 +57,27 @@ over a private network (Tailscale / WireGuard) — do **not** publish it publicl
 3. `docker compose -f deploy/docker-compose.yml up -d --build`
 4. Reach the API at `http://<tailscale-host>:8000/api/status` (behind your token).
 
+## Acknowledgements & prior art
+
+AstroPanel builds on the existing Astroneer server community and is designed to
+run *alongside* these tools, not replace them:
+
+- **[AstroTuxLauncher](https://github.com/JoeJoeTV/AstroTuxLauncher)** (GPLv3) —
+  runs the dedicated server under Wine on Linux. AstroPanel's reference adapter
+  sits next to an AstroTuxLauncher-managed server, and the log you see in the
+  panel's console is AstroTuxLauncher's own output.
+- **[AstroLauncher](https://github.com/ricky-davis/AstroLauncher)** (MIT) — the
+  Windows launcher whose web dashboard inspired what AstroPanel brings to Linux.
+
+AstroPanel contains **no source code** from either project. Its console client is
+a clean-room implementation of System Era's dedicated-server console protocol,
+written from black-box observation of a live server — which is why AstroPanel is
+independently MIT-licensed and not a derivative work. Thanks to both projects for
+paving the way.
+
+Astroneer and the Astroneer Dedicated Server are © System Era Softworks.
+AstroPanel is an unofficial community tool, not affiliated with or endorsed by them.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
