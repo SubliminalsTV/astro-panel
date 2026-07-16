@@ -6,13 +6,19 @@
 """
 from __future__ import annotations
 
-import os
+import asyncio
+import re
 from pathlib import Path
 from typing import Any
+
+import docker
 
 from ..config import Settings
 from ..rcon import AstroRcon
 from .base import ServerAdapter
+
+# AstroTuxLauncher colourises its stdout; strip ANSI SGR codes for the UI.
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 class DockerAstroTuxAdapter(ServerAdapter):
@@ -25,6 +31,12 @@ class DockerAstroTuxAdapter(ServerAdapter):
             settings.rcon_timeout,
         )
         self.saved = Path(settings.saved_dir)
+        self._docker: docker.DockerClient | None = None
+
+    def _client(self) -> docker.DockerClient:
+        if self._docker is None:
+            self._docker = docker.from_env()
+        return self._docker
 
     async def status(self) -> dict[str, Any]:
         stats = await self.rcon.statistics()
@@ -48,8 +60,15 @@ class DockerAstroTuxAdapter(ServerAdapter):
         return await self.rcon.list_players()
 
     async def recent_log(self, lines: int = 200) -> list[str]:
-        newest = _newest(self.saved / "Logs", "*.log")
-        return _tail(newest, lines) if newest else []
+        """AstroTuxLauncher logs to stdout, so the container's log IS the live
+        console stream. (The server's own Saved/Logs dir stays empty here.)"""
+
+        def _read() -> list[str]:
+            container = self._client().containers.get(self.settings.container_name)
+            raw = container.logs(tail=lines).decode("utf-8", "replace")
+            return [_ANSI.sub("", line).rstrip() for line in raw.splitlines()]
+
+        return await asyncio.to_thread(_read)
 
     async def saves(self) -> list[dict[str, Any]]:
         directory = self.saved / "SaveGames"
@@ -75,20 +94,6 @@ class DockerAstroTuxAdapter(ServerAdapter):
 
     async def close(self) -> None:
         await self.rcon.close()
-
-
-def _newest(directory: Path, pattern: str) -> Path | None:
-    if not directory.is_dir():
-        return None
-    files = list(directory.glob(pattern))
-    return max(files, key=lambda p: p.stat().st_mtime) if files else None
-
-
-def _tail(path: Path, lines: int, max_bytes: int = 262_144) -> list[str]:
-    """Return the last ``lines`` lines, reading at most ``max_bytes`` from the end."""
-    with path.open("rb") as fh:
-        fh.seek(0, os.SEEK_END)
-        size = fh.tell()
-        fh.seek(max(0, size - max_bytes))
-        data = fh.read()
-    return data.decode("utf-8", "replace").splitlines()[-lines:]
+        if self._docker is not None:
+            self._docker.close()
+            self._docker = None
