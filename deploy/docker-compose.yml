@@ -22,10 +22,14 @@ services:
       - ${ASTRONEER_SAVED_DIR:?set in .env}:/data/saved:ro
       # Docker socket for Phase 2 lifecycle control (start/stop/restart/update).
       - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      # Bind ONLY to a private address. Defaults to loopback; set
+      # ASTROPANEL_BIND_ADDR to your Tailscale/WireGuard IP to reach it from
+      # your other devices. Never bind this to 0.0.0.0 on a public host.
+      - "${ASTROPANEL_BIND_ADDR:-127.0.0.1}:8000:8000"
     networks:
       - astroneer
     restart: unless-stopped
-    # ports: intentionally NOT published -- front with Tailscale or a private proxy.
 
 networks:
   astroneer:
